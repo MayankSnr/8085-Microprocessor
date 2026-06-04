@@ -1,0 +1,1798 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>8085 Microprocessor Learning Simulator</title>
+<style>
+/* ===== RESET ===== */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+
+/* ===== CUSTOM PROPERTIES ===== */
+:root{
+  --bg:         #0b0f1a;
+  --panel:      #111827;
+  --panel2:     #0f172a;
+  --border:     #1e3a5f;
+  --border2:    #243b55;
+  --accent:     #00d4ff;
+  --accent2:    #0099cc;
+  --red:        #ff4d6d;
+  --green:      #00ff9f;
+  --yellow:     #ffd60a;
+  --purple:     #c084fc;
+  --orange:     #fb923c;
+  --text:       #e2e8f0;
+  --text2:      #94a3b8;
+  --text3:      #475569;
+  --glow-cyan:  0 0 8px #00d4ff88,0 0 20px #00d4ff33;
+  --glow-red:   0 0 8px #ff4d6d88,0 0 20px #ff4d6d33;
+  --glow-green: 0 0 8px #00ff9f88,0 0 20px #00ff9f33;
+  --glow-yellow:0 0 8px #ffd60a88,0 0 20px #ffd60a33;
+}
+
+/* ===== BASE ===== */
+body{
+  font-family:'Courier New',Courier,monospace;
+  background:var(--bg);
+  color:var(--text);
+  height:100vh;
+  display:flex;
+  flex-direction:column;
+  overflow:hidden;
+  background-image:
+    radial-gradient(ellipse at 20% 0%,  #0d2137 0%,transparent 60%),
+    radial-gradient(ellipse at 80% 100%,#12082a 0%,transparent 60%);
+}
+
+/* ===== SCROLLBAR ===== */
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:var(--panel)}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px}
+
+/* ===== HEADER ===== */
+header{
+  background:linear-gradient(90deg,#0a1628,#0d2137,#0a1628);
+  border-bottom:1px solid var(--border);
+  padding:0 20px;
+  height:52px;
+  display:flex;
+  align-items:center;
+  gap:16px;
+  flex-shrink:0;
+  position:relative;
+  overflow:hidden;
+}
+header::before{
+  content:'';
+  position:absolute;
+  inset:0;
+  background:repeating-linear-gradient(
+    90deg,
+    transparent,transparent 40px,
+    rgba(0,212,255,0.03) 40px,rgba(0,212,255,0.03) 41px
+  );
+  pointer-events:none;
+}
+.header-icon{
+  width:32px;height:32px;
+  background:linear-gradient(135deg,var(--accent),var(--accent2));
+  border-radius:6px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:1rem;
+  box-shadow:var(--glow-cyan);
+  flex-shrink:0;
+}
+header h1{
+  font-size:0.95rem;
+  color:var(--accent);
+  letter-spacing:2px;
+  text-transform:uppercase;
+  text-shadow:var(--glow-cyan);
+  flex-shrink:0;
+}
+.header-badges{display:flex;gap:8px;align-items:center}
+.hbadge{
+  font-size:0.6rem;
+  padding:3px 8px;
+  border-radius:3px;
+  letter-spacing:1px;
+  text-transform:uppercase;
+  font-weight:bold;
+}
+.hbadge-blue{background:#0a2a3f;color:var(--accent);border:1px solid var(--border)}
+.hbadge-purple{background:#1a0a2e;color:var(--purple);border:1px solid #3b1c6a}
+.header-right{
+  margin-left:auto;
+  font-size:0.65rem;
+  color:var(--text3);
+  letter-spacing:1px;
+}
+
+/* ===== PANELS ===== */
+.panels{
+  display:grid;
+  grid-template-columns:300px 1fr 280px;
+  flex:1;
+  overflow:hidden;
+  gap:0;
+}
+.panel{
+  display:flex;flex-direction:column;
+  overflow:hidden;
+  border-right:1px solid var(--border);
+  background:var(--panel);
+}
+.panel:last-child{border-right:none;background:var(--panel2)}
+
+.panel-header{
+  background:linear-gradient(180deg,#131f35,#0f172a);
+  border-bottom:1px solid var(--border);
+  padding:9px 14px;
+  display:flex;align-items:center;gap:8px;
+  flex-shrink:0;
+}
+.panel-dot{
+  width:8px;height:8px;border-radius:50%;
+  background:var(--accent);
+  box-shadow:var(--glow-cyan);
+  flex-shrink:0;
+}
+.panel-dot.red{background:var(--red);box-shadow:var(--glow-red)}
+.panel-dot.green{background:var(--green);box-shadow:var(--glow-green)}
+.panel-title-text{
+  font-size:0.65rem;
+  color:var(--accent);
+  text-transform:uppercase;
+  letter-spacing:2px;
+}
+.panel-body{flex:1;overflow-y:auto;padding:14px}
+
+/* ===== DIFFICULTY FILTER ===== */
+.diff-filter{
+  display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;
+}
+.diff-btn{
+  padding:4px 10px;
+  border-radius:20px;
+  font-family:inherit;font-size:0.65rem;
+  border:1px solid var(--border2);
+  background:transparent;color:var(--text2);
+  cursor:pointer;letter-spacing:1px;text-transform:uppercase;
+  transition:all 0.2s;
+}
+.diff-btn:hover{border-color:var(--accent);color:var(--accent)}
+.diff-btn.active-all{background:#0a2030;border-color:var(--accent);color:var(--accent)}
+.diff-btn.active-beg{background:#0f2a1a;border-color:var(--green);color:var(--green)}
+.diff-btn.active-int{background:#2a1f0a;border-color:var(--yellow);color:var(--yellow)}
+.diff-btn.active-adv{background:#2a0a0f;border-color:var(--red);color:var(--red)}
+
+/* ===== QUESTION CARD ===== */
+#question-display{
+  background:linear-gradient(135deg,#0d1f33,#111827);
+  border:1px solid var(--border2);
+  border-radius:8px;
+  padding:14px;
+  margin-bottom:12px;
+  min-height:200px;
+  position:relative;
+  overflow:hidden;
+}
+#question-display::before{
+  content:'';
+  position:absolute;top:0;left:0;right:0;height:2px;
+  background:linear-gradient(90deg,transparent,var(--accent),transparent);
+}
+.q-meta{display:flex;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap}
+.q-num{font-size:0.6rem;color:var(--text3);letter-spacing:1px}
+.diff-badge{
+  font-size:0.58rem;padding:2px 8px;border-radius:20px;
+  font-weight:bold;letter-spacing:1px;text-transform:uppercase;
+}
+.diff-beginner{background:#0f2a1a;color:var(--green);border:1px solid #1a5c30}
+.diff-intermediate{background:#2a1f0a;color:var(--yellow);border:1px solid #5c4a10}
+.diff-advanced{background:#2a0a0f;color:var(--red);border:1px solid #5c1020}
+.topic-badge{
+  font-size:0.58rem;padding:2px 8px;border-radius:20px;
+  background:#0a1a2e;color:var(--accent);border:1px solid var(--border);
+  letter-spacing:1px;
+}
+.q-title{
+  color:#f8fafc;font-size:0.95rem;
+  margin-bottom:8px;line-height:1.4;
+}
+.q-body{
+  color:var(--text2);font-size:0.78rem;
+  line-height:1.8;margin-bottom:10px;
+}
+.q-expected{
+  font-size:0.75rem;color:var(--green);
+  background:#071a10;border:1px solid #1a4a28;
+  border-radius:5px;padding:8px 10px;
+  margin-top:8px;
+}
+.q-expected::before{content:'✓ Expected: ';opacity:0.6}
+
+#btn-new-question{
+  width:100%;margin-bottom:8px;
+  background:linear-gradient(90deg,#0a2030,#0d2a40);
+  border:1px solid var(--border2);
+  color:var(--accent);
+  padding:9px;font-family:inherit;font-size:0.78rem;
+  border-radius:6px;cursor:pointer;letter-spacing:1px;
+  transition:all 0.2s;text-transform:uppercase;
+}
+#btn-new-question:hover{
+  background:linear-gradient(90deg,#0d2a40,#102f4a);
+  box-shadow:var(--glow-cyan);border-color:var(--accent);
+}
+
+#btn-show-hint{
+  width:100%;
+  background:transparent;
+  border:1px solid var(--border2);
+  color:var(--text2);
+  padding:7px;font-family:inherit;font-size:0.72rem;
+  border-radius:6px;cursor:pointer;letter-spacing:1px;
+  transition:all 0.2s;text-transform:uppercase;
+}
+#btn-show-hint:hover{border-color:var(--purple);color:var(--purple)}
+
+#solution-hint{
+  background:#0a0f1a;
+  border:1px solid #3b1c6a;border-radius:6px;
+  padding:12px;font-size:0.76rem;color:var(--purple);
+  display:none;white-space:pre;line-height:1.8;
+  margin-top:8px;overflow-x:auto;
+}
+
+/* ===== CENTER PANEL EDITOR ===== */
+.editor-toolbar{
+  display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;
+}
+.btn-run{
+  padding:8px 18px;border-radius:6px;cursor:pointer;
+  font-family:inherit;font-size:0.78rem;letter-spacing:1px;
+  border:1px solid #1a4a28;
+  background:linear-gradient(135deg,#0d2a1a,#0f3320);
+  color:var(--green);transition:all 0.2s;text-transform:uppercase;
+}
+.btn-run:hover{box-shadow:var(--glow-green);border-color:var(--green)}
+.btn-step{
+  padding:8px 18px;border-radius:6px;cursor:pointer;
+  font-family:inherit;font-size:0.78rem;letter-spacing:1px;
+  border:1px solid var(--border2);
+  background:linear-gradient(135deg,#0a1628,#0d1f38);
+  color:var(--accent);transition:all 0.2s;text-transform:uppercase;
+}
+.btn-step:hover{box-shadow:var(--glow-cyan);border-color:var(--accent)}
+.btn-reset{
+  padding:8px 18px;border-radius:6px;cursor:pointer;
+  font-family:inherit;font-size:0.78rem;letter-spacing:1px;
+  border:1px solid #3a1a10;
+  background:linear-gradient(135deg,#1a0c06,#200f08);
+  color:var(--orange);transition:all 0.2s;text-transform:uppercase;
+}
+.btn-reset:hover{border-color:var(--orange);box-shadow:0 0 8px #fb923c88}
+button:disabled{opacity:0.35;cursor:not-allowed!important;box-shadow:none!important}
+
+.editor-wrapper{position:relative;margin-bottom:10px}
+#code-editor{
+  width:100%;height:270px;
+  background:#070c14;color:#c9d1d9;
+  border:1px solid var(--border2);border-radius:6px;
+  padding:12px 12px 12px 48px;
+  font-family:'Courier New',Courier,monospace;font-size:0.85rem;line-height:2;
+  resize:none;outline:none;tab-size:4;
+  caret-color:var(--accent);
+}
+#code-editor:focus{border-color:var(--accent);box-shadow:0 0 0 1px #00d4ff22}
+
+/* Line numbers */
+#line-numbers{
+  position:absolute;top:0;left:0;bottom:0;
+  width:38px;padding:12px 6px;
+  font-family:'Courier New',Courier,monospace;font-size:0.85rem;line-height:2;
+  color:var(--text3);text-align:right;
+  border-right:1px solid var(--border);
+  pointer-events:none;user-select:none;
+  overflow:hidden;
+}
+
+/* Highlight overlay */
+#line-overlay{
+  position:absolute;top:0;left:0;right:0;bottom:0;
+  padding:12px 12px 12px 48px;
+  font-family:'Courier New',Courier,monospace;font-size:0.85rem;line-height:2;
+  pointer-events:none;overflow:hidden;border-radius:6px;
+}
+.lo-normal{color:transparent;display:block}
+.lo-active{
+  background:rgba(0,212,255,0.1);color:transparent;display:block;
+  border-left:3px solid var(--accent);margin-left:-3px;
+  box-shadow:inset 0 0 20px rgba(0,212,255,0.05);
+}
+.lo-done{background:rgba(0,255,159,0.06);color:transparent;display:block}
+
+/* Instruction reference */
+.instr-ref{
+  background:#070c14;border:1px solid var(--border);border-radius:6px;
+  padding:8px 10px;font-size:0.68rem;color:var(--text3);
+  margin-bottom:10px;line-height:1.9;
+}
+.instr-ref span{color:var(--accent);margin-right:4px}
+
+/* Feedback log */
+.feedback-header{
+  background:#0d1625;border-top:1px solid var(--border);
+  border-bottom:1px solid var(--border);
+  padding:6px 14px;font-size:0.6rem;color:var(--text3);
+  text-transform:uppercase;letter-spacing:2px;
+  display:flex;align-items:center;gap:8px;
+}
+.feedback-dot{width:6px;height:6px;border-radius:50%;background:var(--green);box-shadow:var(--glow-green)}
+#feedback-log{
+  background:#060a12;border-radius:0 0 6px 6px;
+  padding:8px 10px;height:140px;overflow-y:auto;
+  font-size:0.75rem;line-height:1.9;
+}
+.fb-info  {color:var(--text2)}
+.fb-ok    {color:var(--green)}
+.fb-warn  {color:var(--yellow)}
+.fb-error {color:var(--red)}
+.fb-halt  {color:var(--purple)}
+.fb-entry{display:flex;gap:6px}
+.fb-time {color:var(--text3);font-size:0.65rem;flex-shrink:0;padding-top:1px}
+
+/* ===== RIGHT PANEL: CPU ===== */
+.cpu-section{margin-bottom:14px}
+.cpu-section-label{
+  font-size:0.6rem;color:var(--text3);text-transform:uppercase;
+  letter-spacing:2px;margin-bottom:7px;
+  display:flex;align-items:center;gap:6px;
+}
+.cpu-section-label::after{
+  content:'';flex:1;height:1px;
+  background:linear-gradient(90deg,var(--border),transparent);
+}
+
+/* Accumulator - special big display */
+.acc-box{
+  background:linear-gradient(135deg,#0a1f14,#071a10);
+  border:1px solid #1a4a28;border-radius:8px;
+  padding:12px 16px;
+  display:flex;justify-content:space-between;align-items:center;
+  position:relative;overflow:hidden;
+  transition:all 0.3s;
+}
+.acc-box::before{
+  content:'';position:absolute;top:0;left:0;right:0;height:1px;
+  background:linear-gradient(90deg,transparent,var(--green),transparent);
+  opacity:0.5;
+}
+.acc-name{color:var(--green);font-size:0.8rem;font-weight:bold;letter-spacing:2px}
+.acc-val{
+  font-size:1.4rem;color:var(--green);font-weight:bold;
+  text-shadow:var(--glow-green);letter-spacing:3px;
+}
+.acc-dec{font-size:0.65rem;color:#1a5c30;margin-top:2px}
+
+/* Register grid */
+.reg-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.reg-box{
+  background:linear-gradient(135deg,#0a1628,#0d1f38);
+  border:1px solid var(--border);border-radius:6px;
+  padding:8px 10px;
+  display:flex;flex-direction:column;gap:3px;
+  transition:all 0.3s;position:relative;overflow:hidden;
+}
+.reg-box::after{
+  content:'';position:absolute;bottom:0;left:0;right:0;height:1px;
+  background:linear-gradient(90deg,transparent,var(--border2),transparent);
+}
+.reg-box.changed{border-color:var(--accent);box-shadow:var(--glow-cyan);background:linear-gradient(135deg,#071830,#091e3a)}
+.reg-name-small{color:var(--text3);font-size:0.6rem;letter-spacing:1px}
+.reg-val-small{color:var(--accent);font-size:0.88rem;letter-spacing:2px;text-shadow:0 0 6px #00d4ff66}
+.reg-dec-small{color:var(--text3);font-size:0.58rem}
+
+/* PC / SP wide boxes */
+.pc-sp-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:0}
+.pc-box{
+  background:linear-gradient(135deg,#130a28,#1a0d35);
+  border:1px solid #3b1c6a;border-radius:6px;
+  padding:8px 10px;position:relative;overflow:hidden;
+  transition:all 0.3s;
+}
+.pc-box.changed{border-color:var(--purple);box-shadow:0 0 8px #c084fc88}
+.pc-label{color:var(--text3);font-size:0.6rem;letter-spacing:1px;margin-bottom:2px}
+.pc-val{color:var(--purple);font-size:0.95rem;letter-spacing:2px;text-shadow:0 0 6px #c084fc66}
+
+/* Flags */
+.flags-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.flag-card{
+  background:linear-gradient(135deg,#0a0f1a,#0d1525);
+  border:1px solid var(--border);border-radius:6px;
+  padding:8px 10px;
+  display:flex;justify-content:space-between;align-items:center;
+  transition:all 0.3s;
+}
+.flag-card.set{border-color:var(--yellow);box-shadow:var(--glow-yellow);background:linear-gradient(135deg,#1a1400,#1f1800)}
+.flag-name-lbl{color:var(--text3);font-size:0.65rem;letter-spacing:1px}
+.flag-val-lbl{
+  font-size:0.9rem;font-weight:bold;
+  transition:all 0.3s;
+}
+.flag-val-lbl.on {color:var(--yellow);text-shadow:var(--glow-yellow)}
+.flag-val-lbl.off{color:var(--text3)}
+
+/* LED pulse on change */
+@keyframes ledPulse{
+  0%{opacity:1}50%{opacity:0.4}100%{opacity:1}
+}
+.acc-box.changed{
+  border-color:var(--green);
+  box-shadow:var(--glow-green);
+  animation:ledPulse 0.4s ease;
+}
+
+/* Exec state */
+#exec-state{
+  margin-top:10px;
+  background:linear-gradient(135deg,#060a12,#080d18);
+  border:1px solid var(--border);border-radius:6px;
+  padding:10px;text-align:center;
+  font-size:0.75rem;color:var(--text3);
+  letter-spacing:2px;text-transform:uppercase;
+  position:relative;overflow:hidden;
+}
+#exec-state::before{
+  content:'';position:absolute;top:0;left:-100%;right:0;height:1px;
+  background:linear-gradient(90deg,transparent,var(--accent),transparent);
+  transition:left 1s;
+}
+#exec-state.running{border-color:var(--green);color:var(--green)}
+#exec-state.running::before{left:100%}
+#exec-state.halted {border-color:var(--purple);color:var(--purple)}
+#exec-state.error  {border-color:var(--red);color:var(--red)}
+
+/* Instruction set legend at bottom of CPU panel */
+.legend{
+  margin-top:10px;background:#060a12;border:1px solid var(--border);
+  border-radius:6px;padding:8px 10px;
+}
+.legend-title{font-size:0.58rem;color:var(--text3);letter-spacing:1px;text-transform:uppercase;margin-bottom:6px}
+.legend-row{display:flex;gap:4px;flex-wrap:wrap}
+.leg-item{
+  background:#0a1628;border:1px solid var(--border);
+  border-radius:3px;padding:1px 6px;
+  font-size:0.58rem;color:var(--text2);letter-spacing:0.5px;
+}
+
+/* ===== RESPONSIVE TEXTAREA HEIGHT ===== */
+@media (max-height: 700px){
+  #code-editor{height:200px}
+  #feedback-log{height:100px}
+}
+</style>
+</head>
+<body>
+
+<!-- ===== HEADER ===== -->
+<header>
+  <div class="header-icon">⚙</div>
+  <h1>8085 Microprocessor Simulator</h1>
+  <div class="header-badges">
+    <span class="hbadge hbadge-blue">EDU v2.0</span>
+    <span class="hbadge hbadge-purple">B.Tech / BCA</span>
+  </div>
+  <div class="header-right">INTEL 8085 · 8-BIT · 40-PIN DIP</div>
+</header>
+
+<div class="panels">
+
+<!-- ===================================================
+     LEFT PANEL — QUESTION GENERATOR
+==================================================== -->
+<div class="panel">
+  <div class="panel-header">
+    <div class="panel-dot"></div>
+    <div class="panel-title-text">Question Bank</div>
+  </div>
+  <div class="panel-body">
+
+    <!-- Difficulty filter -->
+    <div class="diff-filter">
+      <button class="diff-btn active-all" data-filter="all">All</button>
+      <button class="diff-btn" data-filter="Beginner">Beginner</button>
+      <button class="diff-btn" data-filter="Intermediate">Intermediate</button>
+      <button class="diff-btn" data-filter="Advanced">Advanced</button>
+    </div>
+
+    <button id="btn-new-question">⟳ &nbsp;Generate Question</button>
+
+    <div id="question-display">
+      <div style="color:var(--text3);font-size:0.78rem;text-align:center;padding-top:60px">
+        Press "Generate Question" to start
+      </div>
+    </div>
+
+    <button id="btn-show-hint">◈ &nbsp;Show Sample Solution</button>
+    <pre id="solution-hint"></pre>
+  </div>
+</div>
+
+<!-- ===================================================
+     CENTER PANEL — CODE EDITOR
+==================================================== -->
+<div class="panel">
+  <div class="panel-header">
+    <div class="panel-dot red"></div>
+    <div class="panel-title-text">Assembly Code Editor</div>
+  </div>
+  <div class="panel-body" style="display:flex;flex-direction:column;gap:0;padding-bottom:0">
+
+    <!-- Quick reference -->
+    <div class="instr-ref">
+      <span>Data:</span>MVI MOV &nbsp;
+      <span>Arith:</span>ADD ADI SUB SUI INR DCR DAD &nbsp;
+      <span>Logic:</span>ANA ORA XRA CMA CMP &nbsp;
+      <span>Jump:</span>JMP JZ JNZ JC JNC &nbsp;
+      <span>Rotate:</span>RLC RRC RAL RAR &nbsp;
+      <span>Pair:</span>LXI XCHG &nbsp;
+      <span>Ctrl:</span>HLT
+    </div>
+
+    <!-- Toolbar -->
+    <div class="editor-toolbar">
+      <button class="btn-run"   id="btn-run">  ▶ Run Program</button>
+      <button class="btn-step"  id="btn-step"> → Next Step</button>
+      <button class="btn-reset" id="btn-reset">↺ Reset</button>
+    </div>
+
+    <!-- Editor -->
+    <div class="editor-wrapper">
+      <div id="line-numbers"></div>
+      <textarea id="code-editor" spellcheck="false" autocomplete="off"
+        placeholder="; 8085 Assembly — write your program here
+; Example:
+MVI A, 07H    ; Load 7 into Accumulator
+MVI B, 05H    ; Load 5 into B
+ADD B         ; A = A + B = 12
+HLT           ; Halt the processor"></textarea>
+      <div id="line-overlay"></div>
+    </div>
+
+    <!-- Feedback -->
+    <div class="feedback-header">
+      <div class="feedback-dot"></div>
+      Execution Log
+    </div>
+    <div id="feedback-log">
+      <div class="fb-entry"><span class="fb-time">--:--</span><span class="fb-info">Ready — load a program and press Run or Next Step.</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- ===================================================
+     RIGHT PANEL — CPU VISUALIZATION
+==================================================== -->
+<div class="panel">
+  <div class="panel-header">
+    <div class="panel-dot green"></div>
+    <div class="panel-title-text">CPU State</div>
+  </div>
+  <div class="panel-body">
+
+    <!-- Accumulator -->
+    <div class="cpu-section">
+      <div class="cpu-section-label">Accumulator (A)</div>
+      <div class="acc-box" id="reg-A">
+        <div>
+          <div class="acc-name">A</div>
+          <div class="acc-dec" id="dec-A">0 dec</div>
+        </div>
+        <div id="val-A" class="acc-val">00H</div>
+      </div>
+    </div>
+
+    <!-- General Purpose Registers -->
+    <div class="cpu-section">
+      <div class="cpu-section-label">General Purpose Registers</div>
+      <div class="reg-grid">
+        <div class="reg-box" id="reg-B">
+          <div class="reg-name-small">B</div>
+          <div class="reg-val-small" id="val-B">00H</div>
+          <div class="reg-dec-small" id="dec-B">0</div>
+        </div>
+        <div class="reg-box" id="reg-C">
+          <div class="reg-name-small">C</div>
+          <div class="reg-val-small" id="val-C">00H</div>
+          <div class="reg-dec-small" id="dec-C">0</div>
+        </div>
+        <div class="reg-box" id="reg-D">
+          <div class="reg-name-small">D</div>
+          <div class="reg-val-small" id="val-D">00H</div>
+          <div class="reg-dec-small" id="dec-D">0</div>
+        </div>
+        <div class="reg-box" id="reg-E">
+          <div class="reg-name-small">E</div>
+          <div class="reg-val-small" id="val-E">00H</div>
+          <div class="reg-dec-small" id="dec-E">0</div>
+        </div>
+        <div class="reg-box" id="reg-H">
+          <div class="reg-name-small">H</div>
+          <div class="reg-val-small" id="val-H">00H</div>
+          <div class="reg-dec-small" id="dec-H">0</div>
+        </div>
+        <div class="reg-box" id="reg-L">
+          <div class="reg-name-small">L</div>
+          <div class="reg-val-small" id="val-L">00H</div>
+          <div class="reg-dec-small" id="dec-L">0</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PC & SP -->
+    <div class="cpu-section">
+      <div class="cpu-section-label">PC &amp; SP</div>
+      <div class="pc-sp-grid">
+        <div class="pc-box" id="reg-PC">
+          <div class="pc-label">PC</div>
+          <div class="pc-val" id="val-PC">0000H</div>
+        </div>
+        <div class="pc-box" id="reg-SP">
+          <div class="pc-label">SP</div>
+          <div class="pc-val" id="val-SP">FFFFh</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Flags -->
+    <div class="cpu-section">
+      <div class="cpu-section-label">Status Flags</div>
+      <div class="flags-grid">
+        <div class="flag-card" id="flag-CY">
+          <span class="flag-name-lbl">CY (Carry)</span>
+          <span class="flag-val-lbl off" id="val-CY">0</span>
+        </div>
+        <div class="flag-card" id="flag-Z">
+          <span class="flag-name-lbl">Z (Zero)</span>
+          <span class="flag-val-lbl off" id="val-Z">0</span>
+        </div>
+        <div class="flag-card" id="flag-S">
+          <span class="flag-name-lbl">S (Sign)</span>
+          <span class="flag-val-lbl off" id="val-S">0</span>
+        </div>
+        <div class="flag-card" id="flag-P">
+          <span class="flag-name-lbl">P (Parity)</span>
+          <span class="flag-val-lbl off" id="val-P">0</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Exec State -->
+    <div id="exec-state">● &nbsp;IDLE</div>
+
+    <!-- Legend -->
+    <div class="legend">
+      <div class="legend-title">Register Pairs</div>
+      <div class="legend-row">
+        <span class="leg-item">BC pair</span>
+        <span class="leg-item">DE pair</span>
+        <span class="leg-item">HL pair</span>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+</div><!-- /panels -->
+
+<!-- ===================================================================
+     JAVASCRIPT — EMULATOR ENGINE
+=================================================================== -->
+<script>
+'use strict';
+
+/* ================================================================
+   CPU STATE
+================================================================ */
+const CPU = {
+  regs:  { A:0, B:0, C:0, D:0, E:0, H:0, L:0 },
+  flags: { CY:0, Z:0, S:0, P:0 },
+  PC:    0,
+  SP:    0xFFFF,
+  halted: false,
+  error:  null
+};
+
+let program      = [];   // parsed instruction list (null = blank/comment)
+let executedSet  = new Set();  // line indices already executed
+let labelMap     = {};   // label → PC index
+
+/* ================================================================
+   UTILITIES
+================================================================ */
+function toHex8(n)  { return ((n & 0xFF)>>>0).toString(16).toUpperCase().padStart(2,'0') + 'H'; }
+function toHex16(n) { return ((n & 0xFFFF)>>>0).toString(16).toUpperCase().padStart(4,'0') + 'H'; }
+function toDec(n)   { return (n & 0xFF); }
+
+function parseImm(tok) {
+  if (!tok) return null;
+  tok = tok.trim().toUpperCase();
+  if (tok.endsWith('H')) { const v=parseInt(tok.slice(0,-1),16); return isNaN(v)?null:v; }
+  if (tok.startsWith('0X')) { const v=parseInt(tok.slice(2),16); return isNaN(v)?null:v; }
+  const v=parseInt(tok,10); return isNaN(v)?null:v;
+}
+
+const REGS = new Set(['A','B','C','D','E','H','L']);
+const REG_PAIRS = { B:'BC', D:'DE', H:'HL', SP:'SP' };
+
+function isReg(t)     { return REGS.has(t); }
+function isRegPair(t) { return ['B','D','H','SP'].includes(t); }
+
+/** Update flags from 8-bit result; carry is explicit boolean or undefined to leave CY unchanged */
+function setFlags(result, carryBool) {
+  const b = result & 0xFF;
+  CPU.flags.Z  = (b === 0) ? 1 : 0;
+  CPU.flags.S  = (b & 0x80) ? 1 : 0;
+  if (carryBool !== undefined) CPU.flags.CY = carryBool ? 1 : 0;
+  // Parity
+  let x = b; x ^= x>>4; x ^= x>>2; x ^= x>>1;
+  CPU.flags.P = (~x) & 1;
+}
+
+/** Get 16-bit register pair value */
+function getPair(rp) {
+  if (rp==='B')  return (CPU.regs.B<<8)|CPU.regs.C;
+  if (rp==='D')  return (CPU.regs.D<<8)|CPU.regs.E;
+  if (rp==='H')  return (CPU.regs.H<<8)|CPU.regs.L;
+  if (rp==='SP') return CPU.SP;
+  return 0;
+}
+/** Set 16-bit register pair */
+function setPair(rp, val) {
+  val = val & 0xFFFF;
+  if (rp==='B')  { CPU.regs.B=(val>>8)&0xFF; CPU.regs.C=val&0xFF; }
+  else if(rp==='D') { CPU.regs.D=(val>>8)&0xFF; CPU.regs.E=val&0xFF; }
+  else if(rp==='H') { CPU.regs.H=(val>>8)&0xFF; CPU.regs.L=val&0xFF; }
+  else if(rp==='SP'){ CPU.SP=val; }
+}
+
+/* ================================================================
+   PARSER
+================================================================ */
+function parseProgram(src) {
+  const lines = src.split('\n');
+  const instrs = [];
+  labelMap = {};
+
+  lines.forEach((raw, li) => {
+    let stripped = raw.split(';')[0].trim();
+    if (!stripped) { instrs.push(null); return; }
+
+    // Label detection: ends with ':'
+    if (stripped.endsWith(':')) {
+      const label = stripped.slice(0,-1).trim().toUpperCase();
+      labelMap[label] = instrs.length;  // next real instruction index
+      instrs.push(null);
+      return;
+    }
+
+    // Opcode + operands
+    const sp = stripped.indexOf(' ');
+    let op, opStr;
+    if (sp === -1) { op = stripped.toUpperCase(); opStr = ''; }
+    else           { op = stripped.slice(0,sp).toUpperCase(); opStr = stripped.slice(sp+1).trim(); }
+    const args = opStr ? opStr.split(',').map(a=>a.trim().toUpperCase()) : [];
+
+    instrs.push({ lineIndex:li, raw, op, args });
+  });
+  return instrs;
+}
+
+/* ================================================================
+   EXECUTE ONE INSTRUCTION
+================================================================ */
+function execOne() {
+  // Advance past nulls
+  while (CPU.PC < program.length && program[CPU.PC] === null) CPU.PC++;
+
+  if (CPU.PC >= program.length) {
+    CPU.halted = true;
+    return { msg:'End of program — no HLT found.', type:'halt' };
+  }
+
+  const { op, args, lineIndex } = program[CPU.PC];
+  executedSet.add(lineIndex);
+
+  let msg='', type='ok';
+
+  // Helper shorthands
+  const A  = ()=> CPU.regs.A;
+  const R  = r => CPU.regs[r];
+  const WA = v => { CPU.regs.A = v & 0xFF; };
+  const WR = (r,v) => { CPU.regs[r] = v & 0xFF; };
+
+  const needArgs = (n) => {
+    if (args.length < n) throw new Error(`${op}: needs ${n} operand(s) — line ${lineIndex+1}`);
+  };
+  const needReg = (r, pos='') => {
+    if (!isReg(r)) throw new Error(`${op}: invalid register '${r}' ${pos}— line ${lineIndex+1}`);
+  };
+  const needImm = (tok) => {
+    const v = parseImm(tok);
+    if (v === null) throw new Error(`${op}: invalid immediate '${tok}' — line ${lineIndex+1}`);
+    return v;
+  };
+
+  switch(op) {
+
+    /* ──── MOV dest, src ──── */
+    case 'MOV': {
+      needArgs(2);
+      const [d,s]=args; needReg(d); needReg(s);
+      WR(d, R(s));
+      msg=`MOV ${d}, ${s}  →  ${d} = ${toHex8(R(d))}`;
+      break;
+    }
+
+    /* ──── MVI dest, data ──── */
+    case 'MVI': {
+      needArgs(2);
+      const [d] = args; needReg(d);
+      const v = needImm(args[1]);
+      WR(d, v);
+      msg=`MVI ${d}, ${toHex8(v)}  →  ${d} loaded`;
+      break;
+    }
+
+    /* ──── LXI rp, data16 ──── */
+    case 'LXI': {
+      needArgs(2);
+      const rp = args[0];
+      if (!isRegPair(rp)) throw new Error(`LXI: invalid register pair '${rp}' — line ${lineIndex+1}`);
+      const v = needImm(args[1]);
+      setPair(rp, v);
+      msg=`LXI ${rp}, ${toHex16(v)}  →  pair loaded`;
+      break;
+    }
+
+    /* ──── ADD src ──── */
+    case 'ADD': {
+      needArgs(1); needReg(args[0]);
+      const res = A() + R(args[0]);
+      setFlags(res, res > 0xFF);
+      WA(res);
+      msg=`ADD ${args[0]}  →  A = ${toHex8(A())}`;
+      break;
+    }
+
+    /* ──── ADI imm ──── */
+    case 'ADI': {
+      needArgs(1);
+      const v = needImm(args[0]);
+      const res = A() + v;
+      setFlags(res, res > 0xFF);
+      WA(res);
+      msg=`ADI ${toHex8(v)}  →  A = ${toHex8(A())}`;
+      break;
+    }
+
+    /* ──── SUB src ──── */
+    case 'SUB': {
+      needArgs(1); needReg(args[0]);
+      const res = A() - R(args[0]);
+      setFlags(res, res < 0);
+      WA(res);
+      msg=`SUB ${args[0]}  →  A = ${toHex8(A())}`;
+      break;
+    }
+
+    /* ──── SUI imm ──── */
+    case 'SUI': {
+      needArgs(1);
+      const v = needImm(args[0]);
+      const res = A() - v;
+      setFlags(res, res < 0);
+      WA(res);
+      msg=`SUI ${toHex8(v)}  →  A = ${toHex8(A())}`;
+      break;
+    }
+
+    /* ──── INR dest ──── */
+    case 'INR': {
+      needArgs(1); needReg(args[0]);
+      const cy = CPU.flags.CY;
+      const res = R(args[0]) + 1;
+      setFlags(res, undefined);
+      CPU.flags.CY = cy;  // INR does NOT affect CY
+      WR(args[0], res);
+      msg=`INR ${args[0]}  →  ${args[0]} = ${toHex8(R(args[0]))}`;
+      break;
+    }
+
+    /* ──── DCR dest ──── */
+    case 'DCR': {
+      needArgs(1); needReg(args[0]);
+      const cy = CPU.flags.CY;
+      const res = R(args[0]) - 1;
+      setFlags(res, undefined);
+      CPU.flags.CY = cy;  // DCR does NOT affect CY
+      WR(args[0], res);
+      msg=`DCR ${args[0]}  →  ${args[0]} = ${toHex8(R(args[0]))}`;
+      break;
+    }
+
+    /* ──── DAD rp (HL = HL + rp) ──── */
+    case 'DAD': {
+      needArgs(1);
+      if (!isRegPair(args[0])) throw new Error(`DAD: invalid pair '${args[0]}' — line ${lineIndex+1}`);
+      const hl  = getPair('H');
+      const rp  = getPair(args[0]);
+      const res = hl + rp;
+      CPU.flags.CY = (res > 0xFFFF) ? 1 : 0;
+      setPair('H', res);
+      msg=`DAD ${args[0]}  →  HL = ${toHex16(getPair('H'))}`;
+      break;
+    }
+
+    /* ──── ANA src (A = A & src) ──── */
+    case 'ANA': {
+      needArgs(1); needReg(args[0]);
+      const res = A() & R(args[0]);
+      setFlags(res, false);
+      WA(res);
+      msg=`ANA ${args[0]}  →  A = ${toHex8(A())} (bitwise AND)`;
+      break;
+    }
+
+    /* ──── ANI imm ──── */
+    case 'ANI': {
+      needArgs(1);
+      const v = needImm(args[0]);
+      const res = A() & v;
+      setFlags(res, false);
+      WA(res);
+      msg=`ANI ${toHex8(v)}  →  A = ${toHex8(A())}`;
+      break;
+    }
+
+    /* ──── ORA src (A = A | src) ──── */
+    case 'ORA': {
+      needArgs(1); needReg(args[0]);
+      const res = A() | R(args[0]);
+      setFlags(res, false);
+      WA(res);
+      msg=`ORA ${args[0]}  →  A = ${toHex8(A())} (bitwise OR)`;
+      break;
+    }
+
+    /* ──── ORI imm ──── */
+    case 'ORI': {
+      needArgs(1);
+      const v = needImm(args[0]);
+      const res = A() | v;
+      setFlags(res, false);
+      WA(res);
+      msg=`ORI ${toHex8(v)}  →  A = ${toHex8(A())}`;
+      break;
+    }
+
+    /* ──── XRA src (A = A ^ src) ──── */
+    case 'XRA': {
+      needArgs(1); needReg(args[0]);
+      const res = A() ^ R(args[0]);
+      setFlags(res, false);
+      WA(res);
+      msg=`XRA ${args[0]}  →  A = ${toHex8(A())} (bitwise XOR)`;
+      break;
+    }
+
+    /* ──── XRI imm ──── */
+    case 'XRI': {
+      needArgs(1);
+      const v = needImm(args[0]);
+      const res = A() ^ v;
+      setFlags(res, false);
+      WA(res);
+      msg=`XRI ${toHex8(v)}  →  A = ${toHex8(A())}`;
+      break;
+    }
+
+    /* ──── CMA (A = ~A) ──── */
+    case 'CMA': {
+      WA(~A());
+      // CMA does not affect flags
+      msg=`CMA  →  A = ${toHex8(A())} (complement)`;
+      break;
+    }
+
+    /* ──── CMP src (A - src, result discarded, flags set) ──── */
+    case 'CMP': {
+      needArgs(1); needReg(args[0]);
+      const res = A() - R(args[0]);
+      setFlags(res, res < 0);
+      msg=`CMP ${args[0]}  →  A ${A()===R(args[0])?'==':A()>R(args[0])?'>':'<'} ${args[0]}, Z=${CPU.flags.Z} CY=${CPU.flags.CY}`;
+      break;
+    }
+
+    /* ──── CPI imm ──── */
+    case 'CPI': {
+      needArgs(1);
+      const v = needImm(args[0]);
+      const res = A() - v;
+      setFlags(res, res < 0);
+      msg=`CPI ${toHex8(v)}  →  compared, Z=${CPU.flags.Z} CY=${CPU.flags.CY}`;
+      break;
+    }
+
+    /* ──── RLC (rotate A left, bit7 → CY & bit0) ──── */
+    case 'RLC': {
+      const bit7 = (A() >> 7) & 1;
+      WA((A() << 1) | bit7);
+      CPU.flags.CY = bit7;
+      msg=`RLC  →  A = ${toHex8(A())} CY=${CPU.flags.CY}`;
+      break;
+    }
+
+    /* ──── RRC (rotate A right, bit0 → CY & bit7) ──── */
+    case 'RRC': {
+      const bit0 = A() & 1;
+      WA((A() >> 1) | (bit0 << 7));
+      CPU.flags.CY = bit0;
+      msg=`RRC  →  A = ${toHex8(A())} CY=${CPU.flags.CY}`;
+      break;
+    }
+
+    /* ──── RAL (rotate left through carry) ──── */
+    case 'RAL': {
+      const cy  = CPU.flags.CY;
+      const b7  = (A() >> 7) & 1;
+      WA((A() << 1) | cy);
+      CPU.flags.CY = b7;
+      msg=`RAL  →  A = ${toHex8(A())} CY=${CPU.flags.CY}`;
+      break;
+    }
+
+    /* ──── RAR (rotate right through carry) ──── */
+    case 'RAR': {
+      const cy  = CPU.flags.CY;
+      const b0  = A() & 1;
+      WA((A() >> 1) | (cy << 7));
+      CPU.flags.CY = b0;
+      msg=`RAR  →  A = ${toHex8(A())} CY=${CPU.flags.CY}`;
+      break;
+    }
+
+    /* ──── XCHG (swap DE ↔ HL) ──── */
+    case 'XCHG': {
+      const de = getPair('D'), hl = getPair('H');
+      setPair('D', hl); setPair('H', de);
+      msg=`XCHG  →  DE=${toHex16(getPair('D'))} HL=${toHex16(getPair('H'))}`;
+      break;
+    }
+
+    /* ──── JMP label ──── */
+    case 'JMP': {
+      needArgs(1);
+      const lbl = args[0];
+      if (!(lbl in labelMap)) throw new Error(`JMP: undefined label '${lbl}' — line ${lineIndex+1}`);
+      CPU.PC = labelMap[lbl];
+      renderOverlay(); updateCPUPanel();
+      return { msg:`JMP ${lbl}  →  PC = ${CPU.PC}`, type:'ok' };
+    }
+
+    /* ──── JZ label (jump if Z=1) ──── */
+    case 'JZ': {
+      needArgs(1);
+      const lbl = args[0];
+      if (!(lbl in labelMap)) throw new Error(`JZ: undefined label '${lbl}' — line ${lineIndex+1}`);
+      if (CPU.flags.Z) {
+        CPU.PC = labelMap[lbl];
+        renderOverlay(); updateCPUPanel();
+        return { msg:`JZ ${lbl}  →  Z=1, jumped to PC=${CPU.PC}`, type:'ok' };
+      }
+      msg=`JZ ${lbl}  →  Z=0, no jump`;
+      break;
+    }
+
+    /* ──── JNZ label (jump if Z=0) ──── */
+    case 'JNZ': {
+      needArgs(1);
+      const lbl = args[0];
+      if (!(lbl in labelMap)) throw new Error(`JNZ: undefined label '${lbl}' — line ${lineIndex+1}`);
+      if (!CPU.flags.Z) {
+        CPU.PC = labelMap[lbl];
+        renderOverlay(); updateCPUPanel();
+        return { msg:`JNZ ${lbl}  →  Z=0, jumped to PC=${CPU.PC}`, type:'ok' };
+      }
+      msg=`JNZ ${lbl}  →  Z=1, no jump`;
+      break;
+    }
+
+    /* ──── JC label (jump if CY=1) ──── */
+    case 'JC': {
+      needArgs(1);
+      const lbl = args[0];
+      if (!(lbl in labelMap)) throw new Error(`JC: undefined label '${lbl}' — line ${lineIndex+1}`);
+      if (CPU.flags.CY) {
+        CPU.PC = labelMap[lbl];
+        renderOverlay(); updateCPUPanel();
+        return { msg:`JC ${lbl}  →  CY=1, jumped`, type:'ok' };
+      }
+      msg=`JC ${lbl}  →  CY=0, no jump`;
+      break;
+    }
+
+    /* ──── JNC label (jump if CY=0) ──── */
+    case 'JNC': {
+      needArgs(1);
+      const lbl = args[0];
+      if (!(lbl in labelMap)) throw new Error(`JNC: undefined label '${lbl}' — line ${lineIndex+1}`);
+      if (!CPU.flags.CY) {
+        CPU.PC = labelMap[lbl];
+        renderOverlay(); updateCPUPanel();
+        return { msg:`JNC ${lbl}  →  CY=0, jumped`, type:'ok' };
+      }
+      msg=`JNC ${lbl}  →  CY=1, no jump`;
+      break;
+    }
+
+    /* ──── JP label (jump if S=0, positive) ──── */
+    case 'JP': {
+      needArgs(1);
+      const lbl = args[0];
+      if (!(lbl in labelMap)) throw new Error(`JP: undefined label '${lbl}' — line ${lineIndex+1}`);
+      if (!CPU.flags.S) {
+        CPU.PC = labelMap[lbl];
+        renderOverlay(); updateCPUPanel();
+        return { msg:`JP ${lbl}  →  S=0, jumped`, type:'ok' };
+      }
+      msg=`JP ${lbl}  →  S=1, no jump`;
+      break;
+    }
+
+    /* ──── JM label (jump if S=1, minus) ──── */
+    case 'JM': {
+      needArgs(1);
+      const lbl = args[0];
+      if (!(lbl in labelMap)) throw new Error(`JM: undefined label '${lbl}' — line ${lineIndex+1}`);
+      if (CPU.flags.S) {
+        CPU.PC = labelMap[lbl];
+        renderOverlay(); updateCPUPanel();
+        return { msg:`JM ${lbl}  →  S=1, jumped`, type:'ok' };
+      }
+      msg=`JM ${lbl}  →  S=0, no jump`;
+      break;
+    }
+
+    /* ──── HLT ──── */
+    case 'HLT': {
+      executedSet.add(lineIndex);
+      CPU.PC++;
+      CPU.halted = true;
+      renderOverlay(); updateCPUPanel();
+      return { msg:'HLT  →  Processor halted.', type:'halt' };
+    }
+
+    default:
+      throw new Error(`Unknown instruction '${op}' — line ${lineIndex+1}`);
+  }
+
+  CPU.PC++;
+  renderOverlay();
+  updateCPUPanel();
+  return { msg, type };
+}
+
+/* ================================================================
+   CPU PANEL RENDERER
+================================================================ */
+const prev = {
+  regs:  { A:0,B:0,C:0,D:0,E:0,H:0,L:0 },
+  flags: { CY:0,Z:0,S:0,P:0 }
+};
+
+function updateCPUPanel() {
+  // Accumulator
+  const aVal = CPU.regs.A;
+  document.getElementById('val-A').textContent = toHex8(aVal);
+  document.getElementById('dec-A').textContent  = toDec(aVal) + ' dec  |  0b' + aVal.toString(2).padStart(8,'0');
+  const accBox = document.getElementById('reg-A');
+  if (aVal !== prev.regs.A) {
+    accBox.classList.add('changed');
+    setTimeout(()=>accBox.classList.remove('changed'),500);
+    prev.regs.A = aVal;
+  }
+
+  // General regs
+  ['B','C','D','E','H','L'].forEach(r => {
+    const v = CPU.regs[r];
+    document.getElementById('val-'+r).textContent = toHex8(v);
+    document.getElementById('dec-'+r).textContent = toDec(v);
+    const box = document.getElementById('reg-'+r);
+    if (v !== prev.regs[r]) {
+      box.classList.add('changed');
+      setTimeout(()=>box.classList.remove('changed'),500);
+      prev.regs[r] = v;
+    }
+  });
+
+  // PC
+  document.getElementById('val-PC').textContent = toHex16(CPU.PC);
+
+  // Flags
+  ['CY','Z','S','P'].forEach(f => {
+    const v = CPU.flags[f];
+    const el  = document.getElementById('val-'+f);
+    const box = document.getElementById('flag-'+f);
+    el.textContent = v;
+    el.className   = 'flag-val-lbl ' + (v ? 'on' : 'off');
+    box.classList.toggle('set', v===1);
+  });
+
+  // Exec state
+  const badge = document.getElementById('exec-state');
+  if (CPU.error)       { badge.textContent='⚠ ERROR'; badge.className='error'; }
+  else if (CPU.halted) { badge.textContent='■ HALTED'; badge.className='halted'; }
+  else if (program.length>0) {
+    badge.textContent=`▶ RUNNING  |  PC: ${CPU.PC}`;
+    badge.className='running';
+  } else {
+    badge.textContent='● IDLE'; badge.className='';
+  }
+}
+
+/* ================================================================
+   LINE NUMBER & OVERLAY RENDERER
+================================================================ */
+function renderOverlay() {
+  const editor  = document.getElementById('code-editor');
+  const overlay = document.getElementById('line-overlay');
+  const lineNums= document.getElementById('line-numbers');
+  const lines   = editor.value.split('\n');
+
+  // Active line = first non-null instruction at CPU.PC
+  let activeLine = -1;
+  for (let i=CPU.PC; i<program.length; i++) {
+    if (program[i]!==null) { activeLine=program[i].lineIndex; break; }
+  }
+
+  overlay.innerHTML = lines.map((txt,i)=>{
+    let cls='lo-normal';
+    if (i===activeLine) cls='lo-active';
+    else if (executedSet.has(i)) cls='lo-done';
+    const safe=txt.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    return `<span class="${cls}">${safe||' '}</span>`;
+  }).join('\n');
+
+  lineNums.innerHTML = lines.map((_,i)=>`<div>${i+1}</div>`).join('');
+}
+
+/* ================================================================
+   FEEDBACK LOG
+================================================================ */
+function logFeedback(msg, type='info') {
+  const log = document.getElementById('feedback-log');
+  const now  = new Date();
+  const ts   = now.toTimeString().slice(0,8);
+  const row  = document.createElement('div');
+  row.className='fb-entry';
+  row.innerHTML=`<span class="fb-time">${ts}</span><span class="fb-${type}">${msg}</span>`;
+  log.appendChild(row);
+  log.scrollTop=log.scrollHeight;
+}
+
+function clearFeedback() {
+  document.getElementById('feedback-log').innerHTML='';
+}
+
+/* ================================================================
+   RESET
+================================================================ */
+function resetAll() {
+  Object.assign(CPU.regs,  {A:0,B:0,C:0,D:0,E:0,H:0,L:0});
+  Object.assign(CPU.flags, {CY:0,Z:0,S:0,P:0});
+  Object.assign(prev.regs, {A:0,B:0,C:0,D:0,E:0,H:0,L:0});
+  CPU.PC=0; CPU.SP=0xFFFF; CPU.halted=false; CPU.error=null;
+  program=[]; executedSet.clear(); labelMap={};
+  renderOverlay(); updateCPUPanel();
+  document.getElementById('exec-state').textContent='● IDLE';
+  document.getElementById('exec-state').className='';
+}
+
+/* ================================================================
+   LOAD PROGRAM
+================================================================ */
+function loadProgram() {
+  program = parseProgram(document.getElementById('code-editor').value);
+  CPU.PC=0; CPU.halted=false; CPU.error=null;
+  executedSet.clear();
+  renderOverlay(); updateCPUPanel();
+}
+
+/* ================================================================
+   RUN FULL
+================================================================ */
+function runFull() {
+  clearFeedback();
+  resetAll();
+  loadProgram();
+  const src = document.getElementById('code-editor').value.trim();
+  if (!src) { logFeedback('Editor is empty.','warn'); return; }
+  logFeedback('▶ Execution started…','info');
+  let steps=0;
+  const MAX=50000;
+  while(!CPU.halted && !CPU.error && steps<MAX) {
+    while(CPU.PC<program.length && program[CPU.PC]===null) CPU.PC++;
+    if(CPU.PC>=program.length){ CPU.halted=true; break; }
+    try { const r=execOne(); logFeedback(r.msg,r.type); }
+    catch(e){ CPU.error=e.message; logFeedback(e.message,'error'); updateCPUPanel(); return; }
+    steps++;
+  }
+  if(steps>=MAX) logFeedback('Execution limit reached — possible infinite loop.','warn');
+  if(CPU.halted && !CPU.error) logFeedback('✓ Execution complete.','halt');
+}
+
+/* ================================================================
+   STEP
+================================================================ */
+function stepOne() {
+  if(CPU.PC===0 && program.length===0){
+    clearFeedback(); loadProgram(); logFeedback('Program loaded. Stepping…','info');
+  }
+  if(CPU.halted){ logFeedback('Processor halted — Reset to run again.','warn'); return; }
+  if(CPU.error) { logFeedback('Error state — Reset to continue.','error'); return; }
+  try { const r=execOne(); logFeedback(r.msg,r.type); }
+  catch(e){ CPU.error=e.message; logFeedback(e.message,'error'); updateCPUPanel(); }
+}
+
+/* ================================================================
+   QUESTION BANK
+================================================================ */
+const QUESTIONS = [
+  // ─── BEGINNER ───────────────────────────────────────────────
+  {
+    difficulty:'Beginner', topic:'Arithmetic',
+    title:'Add Two Numbers',
+    body:`Add 07H and 05H. Store the result in register A.
+Use MVI to load values and ADD to compute.`,
+    expected:'A = 0CH  (12 decimal)',
+    solution:`MVI A, 07H    ; Load 7 into accumulator
+MVI B, 05H    ; Load 5 into B
+ADD B         ; A = A + B = 12
+HLT`
+  },
+  {
+    difficulty:'Beginner', topic:'Arithmetic',
+    title:'Subtract Two Numbers',
+    body:`Subtract 03H from 0AH.
+Result should remain in accumulator A.`,
+    expected:'A = 07H  (7 decimal)',
+    solution:`MVI A, 0AH    ; A = 10
+MVI B, 03H    ; B = 3
+SUB B         ; A = A - B = 7
+HLT`
+  },
+  {
+    difficulty:'Beginner', topic:'Data Transfer',
+    title:'Copy Register Value',
+    body:`Load 08H into register B.
+Copy the value from B into register D using MOV.`,
+    expected:'D = 08H',
+    solution:`MVI B, 08H    ; B = 8
+MOV D, B      ; D = B = 8
+HLT`
+  },
+  {
+    difficulty:'Beginner', topic:'Increment/Decrement',
+    title:'Increment a Register',
+    body:`Load 0AH into register C.
+Increment C three times using INR.`,
+    expected:'C = 0DH  (13 decimal)',
+    solution:`MVI C, 0AH    ; C = 10
+INR C         ; C = 11
+INR C         ; C = 12
+INR C         ; C = 13
+HLT`
+  },
+  {
+    difficulty:'Beginner', topic:'Increment/Decrement',
+    title:'Decrement a Register',
+    body:`Load 05H into register D.
+Decrement D twice using DCR.`,
+    expected:'D = 03H  (3 decimal)',
+    solution:`MVI D, 05H    ; D = 5
+DCR D         ; D = 4
+DCR D         ; D = 3
+HLT`
+  },
+  {
+    difficulty:'Beginner', topic:'Arithmetic',
+    title:'Add Immediate (ADI)',
+    body:`Load 10H into A.
+Add immediate value 06H using ADI instruction.`,
+    expected:'A = 16H  (22 decimal)',
+    solution:`MVI A, 10H    ; A = 16
+ADI 06H       ; A = A + 6 = 22
+HLT`
+  },
+  {
+    difficulty:'Beginner', topic:'Arithmetic',
+    title:'Sum of Three Numbers',
+    body:`Compute 03H + 04H + 05H using ADI.
+Store final result in A.`,
+    expected:'A = 0CH  (12 decimal)',
+    solution:`MVI A, 03H    ; A = 3
+ADI 04H       ; A = 7
+ADI 05H       ; A = 12
+HLT`
+  },
+  {
+    difficulty:'Beginner', topic:'Flags',
+    title:'Observe Zero Flag',
+    body:`Load 05H into A and B.
+Subtract B from A. Observe: result is 0 and Zero flag sets.`,
+    expected:'A = 00H, Z = 1',
+    solution:`MVI A, 05H    ; A = 5
+MVI B, 05H    ; B = 5
+SUB B         ; A = 0 → Z flag set to 1
+HLT`
+  },
+  // ─── INTERMEDIATE ────────────────────────────────────────────
+  {
+    difficulty:'Intermediate', topic:'Logic',
+    title:'Bitwise AND Masking',
+    body:`Load A = F5H and B = 0FH.
+Use ANA to AND them. This masks the upper nibble.
+Predict the result before running.`,
+    expected:'A = 05H  (lower nibble extracted)',
+    solution:`MVI A, F5H    ; A = 11110101
+MVI B, 0FH    ; B = 00001111  (mask)
+ANA B         ; A = A AND B = 00000101 = 05H
+HLT`
+  },
+  {
+    difficulty:'Intermediate', topic:'Logic',
+    title:'Bitwise OR — Set Bits',
+    body:`Load A = 30H and B = 0FH.
+Use ORA to OR them. This sets the lower 4 bits.`,
+    expected:'A = 3FH',
+    solution:`MVI A, 30H    ; A = 00110000
+MVI B, 0FH    ; B = 00001111
+ORA B         ; A = 00111111 = 3FH
+HLT`
+  },
+  {
+    difficulty:'Intermediate', topic:'Logic',
+    title:'Bitwise XOR — Toggle Bits',
+    body:`Load A = AAH (10101010).
+XOR it with FFH using XRI to invert all bits.`,
+    expected:'A = 55H  (01010101)',
+    solution:`MVI A, AAH    ; A = 10101010
+XRI FFH       ; A = A XOR FF = 01010101 = 55H
+HLT`
+  },
+  {
+    difficulty:'Intermediate', topic:'Logic',
+    title:"One's Complement",
+    body:`Load A = 35H.
+Use CMA to compute the one's complement of A.`,
+    expected:"A = CAH  (complement of 35H)",
+    solution:`MVI A, 35H    ; A = 00110101
+CMA           ; A = ~A = 11001010 = CAH
+HLT`
+  },
+  {
+    difficulty:'Intermediate', topic:'Rotate',
+    title:'Rotate Left — RLC',
+    body:`Load A = 85H (10000101).
+Apply RLC once. Bit 7 moves to bit 0 and to CY.`,
+    expected:'A = 0BH, CY = 1',
+    solution:`MVI A, 85H    ; A = 10000101
+RLC           ; A = 00001011 = 0BH, CY = 1
+HLT`
+  },
+  {
+    difficulty:'Intermediate', topic:'Rotate',
+    title:'Rotate Right — RRC',
+    body:`Load A = 05H (00000101).
+Apply RRC once. Bit 0 moves to bit 7 and to CY.`,
+    expected:'A = 82H, CY = 1',
+    solution:`MVI A, 05H    ; A = 00000101
+RRC           ; A = 10000010 = 82H, CY = 1
+HLT`
+  },
+  {
+    difficulty:'Intermediate', topic:'Register Pairs',
+    title:'Load Register Pair (LXI)',
+    body:`Load register pair BC with value 1234H using LXI.
+After execution, B should hold 12H and C should hold 34H.`,
+    expected:'B = 12H, C = 34H',
+    solution:`LXI B, 1234H  ; B = 12H, C = 34H
+HLT`
+  },
+  {
+    difficulty:'Intermediate', topic:'Register Pairs',
+    title:'Exchange DE ↔ HL (XCHG)',
+    body:`Load HL = 1234H and DE = 5678H using LXI.
+Use XCHG to swap DE and HL contents.`,
+    expected:'HL = 5678H, DE = 1234H',
+    solution:`LXI H, 1234H  ; H=12H, L=34H
+LXI D, 5678H  ; D=56H, E=78H
+XCHG          ; swap DE ↔ HL
+HLT`
+  },
+  {
+    difficulty:'Intermediate', topic:'Arithmetic',
+    title:'Double-Precision Add (DAD)',
+    body:`Load HL = 1200H and BC = 0034H using LXI.
+Use DAD B to add BC into HL. (16-bit addition)`,
+    expected:'HL = 1234H',
+    solution:`LXI H, 1200H  ; HL = 1200H
+LXI B, 0034H  ; BC = 0034H
+DAD B         ; HL = HL + BC = 1234H
+HLT`
+  },
+  {
+    difficulty:'Intermediate', topic:'Compare',
+    title:'Compare and Set Flags',
+    body:`Load A = 08H and B = 05H.
+Use CMP B to compare. Since A > B, CY = 0 and Z = 0.
+Then load A = 05H and CMP B again; now Z = 1.`,
+    expected:'First CMP: Z=0 CY=0  |  Second CMP: Z=1 CY=0',
+    solution:`MVI A, 08H    ; A = 8
+MVI B, 05H    ; B = 5
+CMP B         ; 8 > 5 → CY=0, Z=0
+MVI A, 05H    ; A = 5 (same as B)
+CMP B         ; 5 = 5 → Z=1, CY=0
+HLT`
+  },
+  {
+    difficulty:'Intermediate', topic:'Rotate',
+    title:'Multiply by 2 Using RLC',
+    body:`A single left rotation (RLC) of an 8-bit number = ×2.
+Load A = 05H, rotate left once. Verify A = 0AH.`,
+    expected:'A = 0AH  (5 × 2 = 10)',
+    solution:`MVI A, 05H    ; A = 00000101 = 5
+RLC           ; A = 00001010 = 0AH = 10
+HLT`
+  },
+  // ─── ADVANCED ────────────────────────────────────────────────
+  {
+    difficulty:'Advanced', topic:'Conditional Jump',
+    title:'Find Larger of Two Numbers',
+    body:`Load A = 07H and B = 09H.
+Compare them. Jump to BGTR if B > A.
+Store the larger value in A.
+Use: CMP, JNC, MOV, JMP labels.`,
+    expected:'A = 09H  (larger value)',
+    solution:`MVI A, 07H    ; A = 7
+MVI B, 09H    ; B = 9
+CMP B         ; A - B = 7-9 < 0 → CY=1
+JNC DONE:     ; if CY=0 A >= B, jump
+MOV A, B      ; A < B, so A = B (B is larger)
+DONE:
+HLT`
+  },
+  {
+    difficulty:'Advanced', topic:'Conditional Jump',
+    title:'Count Down to Zero',
+    body:`Load B = 05H. Decrement B in a loop using DCR.
+Use JNZ to keep looping until B = 00H.
+Track the Zero flag — it sets when B reaches 0.`,
+    expected:'B = 00H, Z = 1 (after 5 iterations)',
+    solution:`MVI B, 05H    ; B = 5 (loop counter)
+LOOP:
+DCR B         ; B--
+JNZ LOOP:     ; if B != 0, repeat
+HLT           ; B = 0 here, Z = 1`
+  },
+  {
+    difficulty:'Advanced', topic:'Conditional Jump',
+    title:'Conditional Accumulation',
+    body:`Add numbers 01H, 02H, 03H into A using ADI.
+After the first add, if CY is set jump to OVERFLOW label.
+(These small values won't overflow — explore the concept.)`,
+    expected:'A = 06H, no overflow',
+    solution:`MVI A, 01H    ; A = 1
+ADI 02H       ; A = 3, CY=0
+JC  OVER:     ; jump if carry (won't happen here)
+ADI 03H       ; A = 6
+JMP DONE:
+OVER:
+MVI A, FFH    ; overflow flag value
+DONE:
+HLT`
+  },
+  {
+    difficulty:'Advanced', topic:'Logic',
+    title:'Check if Number is Even or Odd',
+    body:`Load A = 07H. AND it with 01H using ANI.
+If result is 0 → even (Z=1).
+If result is 1 → odd (Z=0).`,
+    expected:'A = 01H, Z = 0  (07H is odd)',
+    solution:`MVI A, 07H    ; A = 0000 0111
+ANI 01H       ; A = A AND 00000001 = 00000001
+              ; Z=0 → number is ODD
+HLT`
+  },
+  {
+    difficulty:'Advanced', topic:'Arithmetic',
+    title:"Two's Complement (Negation)",
+    body:`Compute the 2's complement of 35H.
+Step 1: CMA → one's complement.
+Step 2: ADI 01H → add 1.`,
+    expected:"A = CBH  (2's complement of 35H)",
+    solution:`MVI A, 35H    ; A = 35H = 00110101
+CMA           ; A = CAH = 11001010  (1's complement)
+ADI 01H       ; A = CBH = 11001011  (2's complement)
+HLT`
+  },
+  {
+    difficulty:'Advanced', topic:'Rotate',
+    title:'Extract Upper Nibble',
+    body:`Load A = B4H (1011 0100).
+Rotate right 4 times using RRC to shift upper nibble to lower nibble.`,
+    expected:'A = 0BH  (upper nibble extracted)',
+    solution:`MVI A, B4H    ; A = 10110100
+RRC           ; shift right 1
+RRC           ; shift right 2
+RRC           ; shift right 3
+RRC           ; shift right 4 → A = 00001011 = 0BH
+ANI 0FH       ; clear upper nibble to be safe
+HLT`
+  },
+  {
+    difficulty:'Advanced', topic:'Register Pairs',
+    title:'16-bit Counter with DAD',
+    body:`Load HL = 0000H and BC = 0001H.
+Add BC to HL five times using DAD B in a loop.
+Loop 5 times using register D as counter.`,
+    expected:'HL = 0005H after 5 additions',
+    solution:`LXI H, 0000H  ; HL = 0
+LXI B, 0001H  ; BC = 1 (increment value)
+MVI D, 05H    ; D = 5 (loop count)
+LOOP:
+DAD B         ; HL = HL + 1
+DCR D         ; D--
+JNZ LOOP:     ; repeat 5 times
+HLT           ; HL = 0005H`
+  },
+  {
+    difficulty:'Advanced', topic:'Logic',
+    title:'XOR to Clear Accumulator',
+    body:`A classic trick: XOR A with itself to set A = 00H.
+This also clears CY and sets Z flag.
+Verify: XRA A results in A=0, Z=1, CY=0.`,
+    expected:'A = 00H, Z = 1, CY = 0',
+    solution:`MVI A, A5H    ; load any non-zero value
+XRA A         ; A = A XOR A = 0, Z=1, CY=0
+HLT`
+  },
+  {
+    difficulty:'Advanced', topic:'Flags',
+    title:'Overflow Detection in Addition',
+    body:`Load A = F0H and B = 20H.
+Add them. The result overflows 8-bit range.
+Detect overflow via Carry flag (CY=1).`,
+    expected:'A = 10H, CY = 1  (carry set = overflow)',
+    solution:`MVI A, F0H    ; A = 240
+MVI B, 20H    ; B = 32
+ADD B         ; A = 240+32 = 272 → wraps to 10H, CY=1
+HLT`
+  }
+];
+
+let currentFilter = 'all';
+let currentQ      = null;
+
+function getFilteredQuestions() {
+  if (currentFilter==='all') return QUESTIONS;
+  return QUESTIONS.filter(q=>q.difficulty===currentFilter);
+}
+
+function generateQuestion() {
+  const pool = getFilteredQuestions();
+  if (!pool.length) return;
+  const q = pool[Math.floor(Math.random()*pool.length)];
+  currentQ = q;
+
+  const num = QUESTIONS.indexOf(q)+1;
+  const diffCls = 'diff-'+q.difficulty.toLowerCase();
+
+  document.getElementById('question-display').innerHTML=`
+    <div class="q-meta">
+      <span class="q-num">Q${num}/${QUESTIONS.length}</span>
+      <span class="diff-badge ${diffCls}">${q.difficulty}</span>
+      <span class="topic-badge">${q.topic}</span>
+    </div>
+    <div class="q-title">${q.title}</div>
+    <div class="q-body">${q.body.replace(/\n/g,'<br>')}</div>
+    <div class="q-expected">${q.expected}</div>
+  `;
+
+  const hint = document.getElementById('solution-hint');
+  hint.style.display='none';
+  hint.textContent='';
+  document.getElementById('btn-show-hint').textContent='◈  Show Sample Solution';
+}
+
+function toggleHint() {
+  if(!currentQ) return;
+  const hint=document.getElementById('solution-hint');
+  const btn =document.getElementById('btn-show-hint');
+  if(hint.style.display==='none'||!hint.style.display){
+    hint.textContent=currentQ.solution;
+    hint.style.display='block';
+    btn.textContent='◈  Hide Solution';
+  } else {
+    hint.style.display='none';
+    btn.textContent='◈  Show Sample Solution';
+  }
+}
+
+/* ================================================================
+   DIFFICULTY FILTER
+================================================================ */
+document.querySelectorAll('.diff-btn').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    document.querySelectorAll('.diff-btn').forEach(b=>{
+      b.className='diff-btn';
+    });
+    const f=btn.dataset.filter;
+    currentFilter=f;
+    if(f==='all')          btn.classList.add('active-all');
+    else if(f==='Beginner')     btn.classList.add('active-beg');
+    else if(f==='Intermediate') btn.classList.add('active-int');
+    else if(f==='Advanced')     btn.classList.add('active-adv');
+    generateQuestion();
+  });
+});
+
+/* ================================================================
+   EDITOR SYNC
+================================================================ */
+function syncOverlayScroll() {
+  const ed=document.getElementById('code-editor');
+  const ov=document.getElementById('line-overlay');
+  const ln=document.getElementById('line-numbers');
+  ov.scrollTop=ed.scrollTop;
+  ln.scrollTop=ed.scrollTop;
+}
+
+/* ================================================================
+   EVENT WIRING
+================================================================ */
+document.addEventListener('DOMContentLoaded',()=>{
+
+  document.getElementById('btn-run').addEventListener('click',runFull);
+  document.getElementById('btn-step').addEventListener('click',stepOne);
+  document.getElementById('btn-reset').addEventListener('click',()=>{
+    resetAll(); clearFeedback();
+    logFeedback('CPU reset — all registers cleared.','info');
+  });
+  document.getElementById('btn-new-question').addEventListener('click',generateQuestion);
+  document.getElementById('btn-show-hint').addEventListener('click',toggleHint);
+
+  const ed=document.getElementById('code-editor');
+  ed.addEventListener('scroll', syncOverlayScroll);
+  ed.addEventListener('input',  renderOverlay);
+  ed.addEventListener('keydown',e=>{
+    if(e.key==='Tab'){
+      e.preventDefault();
+      const s=ed.selectionStart, en=ed.selectionEnd;
+      ed.value=ed.value.slice(0,s)+'    '+ed.value.slice(en);
+      ed.selectionStart=ed.selectionEnd=s+4;
+      renderOverlay();
+    }
+  });
+
+  updateCPUPanel();
+  renderOverlay();
+  logFeedback('Simulator ready — 30 instructions supported.','info');
+});
+</script>
+</body>
+</html>
